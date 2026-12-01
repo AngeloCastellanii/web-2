@@ -1,11 +1,16 @@
 const Session = class {
+  // Activa express-session en la app con la config global
   constructor(ssn, app) {
     app.use(ssn(config.session));
   }
+
+  // True si el request ya tiene sesión de usuario
   sessionExist(req) {
     if (req.session.sessionObj) return true;
     return false;
   }
+
+  // Guarda en la sesión los datos del usuario autenticado (incluye profile_id)
   createSession(req, r) {
     req.session.sessionObj = {
       user_na: r[0].email,
@@ -16,6 +21,8 @@ const Session = class {
       last_name: r[0].last_name
     };
   }
+
+  // Destruye la cookie/sesión actual
   logout(req, res) {
     req.session.destroy((err) => {
       if (err) {
@@ -25,6 +32,8 @@ const Session = class {
       res.send(JSON.stringify({ msg: 'Sesión finalizada' }));
     });
   }
+
+  // Login: valida body -> autentica -> crea sesión -> responde usuario
   login(req, res) {
     if (req.body.user && req.body.pw) {
       this.authenticate(req, (r) => {
@@ -50,6 +59,8 @@ const Session = class {
       res.end(JSON.stringify({ msg: 'Datos de inicio de sesión inválidos' }));
     }
   }
+
+  // Devuelve el usuario de la sesión o 401
   me(req, res) {
     if (this.sessionExist(req)) {
       res.send(JSON.stringify({ user: req.session.sessionObj }));
@@ -57,6 +68,8 @@ const Session = class {
       res.status(401).send(JSON.stringify({ msg: 'No hay sesión activa' }));
     }
   }
+
+  // Consulta BD (Querys.Session.authenticate) con email y password
   authenticate(req, callback) {
     const user = req.body.user;
     const pw = req.body.pw;

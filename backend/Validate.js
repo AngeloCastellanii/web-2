@@ -1,17 +1,24 @@
 const Validate = class {
+  // Map de reglas: "Objeto_metodo" -> función validadora
   constructor() {
     this.validationMap = new Map();
     this.loadRules();
   }
+
+  // Helper: valor vacío (null, undefined o string en blanco)
   isEmpty(value) {
     if (value === null || value === undefined) return true;
     if (String(value).trim() === '') return true;
     return false;
   }
+
+  // Helper: número válido >= 0
   isPositiveNumber(value) {
     const n = Number(value);
     return !isNaN(n) && n >= 0;
   }
+
+  // Helper: exige N params no vacíos (con nombres para el mensaje)
   requireParams(params, minLength, labels) {
     if (!Array.isArray(params) || params.length < minLength) {
       return { ok: false, msg: 'Faltan parámetros requeridos' };
@@ -25,7 +32,9 @@ const Validate = class {
     return { ok: true };
   }
 
+  // Registra todas las reglas por BO/método
   loadRules() {
+    // --- Department ---
     this.validationMap.set('Department_insertDepartment', (params) =>
       this.requireParams(params, 1, ['nombre'])
     );
@@ -36,6 +45,7 @@ const Validate = class {
       this.requireParams(params, 1, ['id'])
     );
 
+    // --- Position ---
     this.validationMap.set('Position_insertPosition', (params) =>
       this.requireParams(params, 1, ['nombre'])
     );
@@ -46,6 +56,7 @@ const Validate = class {
       this.requireParams(params, 1, ['id'])
     );
 
+    // --- Person ---
     this.validationMap.set('Person_insertPerson', (params) =>
       this.requireParams(params, 3, ['nombre', 'apellido', 'cedula'])
     );
@@ -56,6 +67,7 @@ const Validate = class {
       this.requireParams(params, 1, ['id'])
     );
 
+    // --- Employee (también valida que el salario sea número) ---
     this.validationMap.set('Employee_insertEmployee', (params) => {
       const base = this.requireParams(params, 7, [
         'persona',
@@ -92,6 +104,7 @@ const Validate = class {
       this.requireParams(params, 1, ['id'])
     );
 
+    // --- Concept (efecto debe ser CREDIT o DEBIT) ---
     this.validationMap.set('Concept_insertConcept', (params) => {
       const base = this.requireParams(params, 3, ['nombre', 'efecto', 'categoria']);
       if (!base.ok) return base;
@@ -112,6 +125,7 @@ const Validate = class {
       this.requireParams(params, 1, ['id'])
     );
 
+    // --- Payroll (CRUD + motor: generate, finalize, payment, etc.) ---
     this.validationMap.set('Payroll_insertPayroll', (params) => {
       if (!Array.isArray(params) || params.length < 5) {
         return { ok: false, msg: 'Faltan parámetros requeridos' };
@@ -169,6 +183,7 @@ const Validate = class {
       return { ok: true };
     });
 
+    // --- Loan ---
     this.validationMap.set('Loan_insertLoan', (params) => {
       const base = this.requireParams(params, 5, [
         'empleado',
@@ -195,6 +210,7 @@ const Validate = class {
       this.requireParams(params, 1, ['id'])
     );
 
+    // --- Profile / Permission ---
     this.validationMap.set('Profile_findProfile', (params) =>
       this.requireParams(params, 1, ['id'])
     );
@@ -211,6 +227,7 @@ const Validate = class {
     log.info(`ValidationMap cargado: ${this.validationMap.size} reglas`);
   }
 
+  // Punto de entrada: busca regla Objeto_metodo; si no hay, deja pasar
   validate(object_de, method_de, params) {
     const rule = this.validationMap.get(object_de + '_' + method_de);
     if (!rule) return { ok: true };

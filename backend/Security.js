@@ -1,8 +1,10 @@
-
 const Security = class {
+  // Map en memoria: "Objeto_metodo_perfil" -> true
   constructor() {
     this.permissionMethod = new Map();
   }
+
+  // Carga permisos desde BD al Map (se llama al arrancar el server)
   async loadPermission() {
     const r = await db.query(query.Security.loadPermissions, null);
     if (!r) {
@@ -16,32 +18,45 @@ const Security = class {
     });
     log.info(`Permisos cargados en Map: ${this.permissionMethod.size}`);
   }
+
+  // Consulta rápida: ¿este perfil puede este objeto+método?
   getPermission(objPermission) {
     const key =
       objPermission.object_de + '_' + objPermission.method_de + '_' + objPermission.profile_id;
     return this.permissionMethod.has(key) ? this.permissionMethod.get(key) : false;
   }
+
+  // Pipeline: permiso -> validar -> Reflex -> instanciar BO -> ejecutar método
   async exeMethod(obj) {
+    // 1) Autorización
     if (!this.getPermission(obj)) {
       obj.res.json({ msg: 'Acceso denegado' });
       return;
     }
+
+    // 2) Validación de parámetros
     const check = valid.validate(obj.object_de, obj.method_de, obj.params || []);
     if (!check.ok) {
       obj.res.json({ msg: check.msg, err: 'validation' });
       return;
     }
+
+    // 3) Resolver clase BO por object_de
     const ClassRef = reflex.getClass(obj.object_de);
     if (!ClassRef) {
       obj.res.json({ msg: 'Objeto no registrado', err: obj.object_de });
       return;
     }
+
+    // 4) Instanciar BO y localizar el método
     const instance = new ClassRef({ db: obj.db, query: obj.query });
     const method = instance[obj.method_de];
     if (typeof method !== 'function') {
       obj.res.json({ msg: 'Método no encontrado', err: obj.method_de });
       return;
     }
+
+    // 5) Ejecutar método con params y responder
     try {
       const result = await method.apply(instance, obj.params || []);
       obj.res.json(result);
@@ -53,4 +68,5 @@ const Security = class {
     }
   }
 };
+
 module.exports = Security;
