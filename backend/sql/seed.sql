@@ -40,14 +40,19 @@ INSERT INTO pay_frequency (name, description) VALUES
   ('MONTHLY', 'Monthly payments');
 
 INSERT INTO department (name, description) VALUES
-  ('Human Resources', 'HR department'),
-  ('Finance', 'Finance and accounting'),
-  ('Operations', 'Operations department');
+  ('Human Resources', 'Recursos humanos'),
+  ('Finance', 'Finanzas y contabilidad'),
+  ('Operations', 'Operaciones'),
+  ('IT', 'Tecnología e infraestructura'),
+  ('Sales', 'Ventas y atención al cliente');
 
 INSERT INTO position (name, description) VALUES
-  ('Analyst', 'Business analyst'),
-  ('Manager', 'Department manager'),
-  ('Clerk', 'Administrative clerk');
+  ('Analyst', 'Analista'),
+  ('Manager', 'Gerente de área'),
+  ('Clerk', 'Asistente administrativo'),
+  ('Developer', 'Desarrollador'),
+  ('Accountant', 'Contador'),
+  ('Supervisor', 'Supervisor de operaciones');
 
 INSERT INTO concept (name, effect, category, is_automatic, calc_type, calc_value) VALUES
   ('Base Salary', 'CREDIT', 'BASE_SALARY', TRUE, 'FIXED_AMOUNT', NULL),
@@ -57,20 +62,42 @@ INSERT INTO concept (name, effect, category, is_automatic, calc_type, calc_value
   ('Optional Deduction', 'DEBIT', 'OPTIONAL', FALSE, 'FIXED_AMOUNT', NULL),
   ('Loan Installment', 'DEBIT', 'LOAN', TRUE, 'FIXED_AMOUNT', NULL);
 
--- Empleados demo para generar nómina
+-- Personas adicionales (demo)
+INSERT INTO person (first_name, last_name, national_id, birth_date) VALUES
+  ('Carla', 'Operaciones', 'V33333333', '1993-03-12'),
+  ('Miguel', 'Finanzas', 'V44444444', '1988-11-02'),
+  ('Sofía', 'Sistemas', 'V55555555', '1996-07-18'),
+  ('Pedro', 'Ventas', 'V66666666', '1991-04-25'),
+  ('María', 'Contable', 'V77777777', '1989-09-09'),
+  ('José', 'Supervisor', 'V88888888', '1987-12-30');
+
+-- Empleados demo
+-- pay_frequency: 1 WEEKLY, 2 BIWEEKLY, 3 MONTHLY
+-- department: 1 HR, 2 Finance, 3 Operations, 4 IT, 5 Sales
+-- position: 1 Analyst, 2 Manager, 3 Clerk, 4 Developer, 5 Accountant, 6 Supervisor
 INSERT INTO employee (person_id, hire_date, pay_modality, base_salary, pay_frequency_id, department_id, position_id)
 VALUES
-  (3, '2024-01-15', 'FIXED', 1200.00, 3, 1, 3);
+  (3, '2024-01-15', 'FIXED', 1200.00, 3, 1, 3),  -- Luis Empleado (HR / Clerk) MONTHLY
+  (4, '2023-06-01', 'FIXED', 1800.00, 3, 3, 1),  -- Carla (Operations / Analyst) MONTHLY
+  (5, '2022-03-10', 'FIXED', 2500.00, 3, 2, 2),  -- Miguel (Finance / Manager) MONTHLY
+  (6, '2024-08-01', 'FIXED', 2200.00, 3, 4, 4),  -- Sofía (IT / Developer) MONTHLY
+  (7, '2023-11-20', 'FIXED', 1500.00, 2, 5, 1),  -- Pedro (Sales / Analyst) BIWEEKLY
+  (8, '2021-05-05', 'FIXED', 2100.00, 3, 2, 5),  -- María (Finance / Accountant) MONTHLY
+  (9, '2020-02-14', 'FIXED', 1900.00, 3, 3, 6);  -- José (Operations / Supervisor) MONTHLY
 
-INSERT INTO person (first_name, last_name, national_id, birth_date)
-VALUES ('Carla', 'Operaciones', 'V33333333', '1993-03-12');
-
-INSERT INTO employee (person_id, hire_date, pay_modality, base_salary, pay_frequency_id, department_id, position_id)
-VALUES
-  (4, '2023-06-01', 'FIXED', 1800.00, 3, 3, 1);
-
+-- Préstamos demo
 INSERT INTO loan (employee_id, total_amount, remaining_balance, installment, start_date, status)
-VALUES (1, 600.00, 600.00, 100.00, '2025-01-01', 'ACTIVE');
+VALUES
+  (1, 600.00, 600.00, 100.00, '2025-01-01', 'ACTIVE'),   -- Luis
+  (3, 1200.00, 800.00, 200.00, '2025-06-01', 'ACTIVE'),  -- Miguel
+  (4, 500.00, 500.00, 50.00, '2025-09-01', 'ACTIVE'),    -- Sofía
+  (7, 300.00, 0.00, 50.00, '2024-01-01', 'PAID');        -- José (cerrado)
+
+-- Nómina borrador lista para generar (mensual)
+INSERT INTO payroll (start_date, end_date, pay_date, status, pay_frequency_id, notes)
+VALUES
+  ('2025-12-01', '2025-12-31', '2025-12-31', 'DRAFT', 3, 'Nómina mensual demo — generar recibos'),
+  ('2025-11-01', '2025-11-30', '2025-11-30', 'DRAFT', 3, 'Nómina noviembre (borrador vacío)');
 
 -- Security objects
 INSERT INTO object (object_de) VALUES

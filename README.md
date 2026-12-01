@@ -80,9 +80,18 @@ Hay **3 usuarios** de prueba (creados en `backend/sql/seed.sql`):
 | 2 | HR | `hr@payroll.local` | `hr123` | Nómina y catálogos (sin permisos) |
 | 3 | Empleado | `empleado@payroll.local` | `emp123` | Solo lectura |
 
+## Datos demo incluidos
+
+Tras cargar `seed.sql` tendrás, entre otros:
+
+- 5 departamentos y 6 cargos
+- 7 empleados (varios sueldos; la mayoría mensuales)
+- 3 préstamos activos + 1 cerrado
+- 2 nóminas en borrador (mensuales); abre la de diciembre y pulsa **Generar recibos**
+
 ## Flujo de nómina
 
-1. Crear borrador (fechas + periodicidad)
+1. Crear borrador (fechas + periodicidad) o usar la demo de diciembre
 2. Abrir la nómina → **Generar recibos** (salario, SSO %, cuotas de préstamo)
 3. Agregar conceptos manuales (bono, horas extra, etc.)
 4. **Finalizar** (congela y descuenta saldo de préstamos)
