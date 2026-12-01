@@ -4,6 +4,7 @@ import { useAuth } from '../AuthContext';
 const links = [
   { to: '/', label: 'Inicio', end: true },
   { to: '/departments', label: 'Departamentos' },
+  { to: '/positions', label: 'Cargos' },
   { to: '/employees', label: 'Empleados' },
   { to: '/concepts', label: 'Conceptos' },
   { to: '/payrolls', label: 'Nóminas' },
@@ -16,7 +17,7 @@ const adminLinks = [
 ];
 
 export default function Layout() {
-  const { user, logout } = useAuth();
+  const { user, logout, isAdmin } = useAuth();
 
   return (
     <div className="layout">
@@ -34,7 +35,7 @@ export default function Layout() {
             {l.label}
           </NavLink>
         ))}
-        {user?.profile_id === 1 &&
+        {isAdmin &&
           adminLinks.map((l) => (
             <NavLink
               key={l.to}

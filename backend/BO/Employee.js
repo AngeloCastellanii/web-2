@@ -3,20 +3,17 @@
     this.db = deps.db;
     this.query = deps.query;
   }
-
   async listEmployees() {
     const r = await this.db.query(this.query.Employee.listEmployees, []);
     if (r === false) return { msg: 'Error al listar empleados', err: 'error sql' };
     return { msg: 'ok', data: r };
   }
-
   async findEmployee(id) {
     const r = await this.db.query(this.query.Employee.findEmployee, [id]);
     if (r === false) return { msg: 'Error al buscar empleado', err: 'error sql' };
     if (!r.length) return { msg: 'Empleado no encontrado', err: 'no encontrado' };
     return { msg: 'ok', data: r[0] };
   }
-
   async insertEmployee(personId, hireDate, payModality, baseSalary, payFrequencyId, departmentId, positionId) {
     const r = await this.db.query(this.query.Employee.insertEmployee, [
       personId,

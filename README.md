@@ -1,6 +1,8 @@
-# Sistema de Nómina (MVP)
+# Sistema de Nómina
 
-Backend Node + frontend React. Session, Security, Reflex y ValidationMap.
+Backend Node + frontend React. Session, Security, Reflex, ValidationMap y motor de nómina (generar, finalizar, pagar).
+
+Guía para entender el código: [`EXPLICACION_PROYECTO.md`](./EXPLICACION_PROYECTO.md).
 
 ## Estructura
 
@@ -28,10 +30,24 @@ También puedes usar la variable `PGPASSWORD`.
 
 ## Base de datos
 
+Recrear limpio (recomendado):
+
 ```bash
 createdb -U postgres payroll
 psql -U postgres -d payroll -f backend/sql/schema.sql
 psql -U postgres -d payroll -f backend/sql/seed.sql
+```
+
+Opcional (roles de Postgres para conexiones directas):
+
+```bash
+psql -U postgres -d payroll -f backend/sql/roles.sql
+```
+
+Si ya tenías la BD del MVP anterior y no quieres recrearla:
+
+```bash
+psql -U postgres -d payroll -f backend/sql/patch_payroll_engine.sql
 ```
 
 ## Backend
@@ -54,7 +70,20 @@ pnpm dev
 
 App: `http://localhost:5173`
 
-## Login demo
+## Usuarios para iniciar sesión
 
-- Correo: `admin@payroll.local`
-- Contraseña: `admin123`
+Hay **3 usuarios** de prueba (creados en `backend/sql/seed.sql`):
+
+| # | Rol | Correo | Contraseña | Qué puede hacer |
+|---|-----|--------|------------|-----------------|
+| 1 | Admin | `admin@payroll.local` | `admin123` | Todo + perfiles/permisos |
+| 2 | HR | `hr@payroll.local` | `hr123` | Nómina y catálogos (sin permisos) |
+| 3 | Empleado | `empleado@payroll.local` | `emp123` | Solo lectura |
+
+## Flujo de nómina
+
+1. Crear borrador (fechas + periodicidad)
+2. Abrir la nómina → **Generar recibos** (salario, SSO %, cuotas de préstamo)
+3. Agregar conceptos manuales (bono, horas extra, etc.)
+4. **Finalizar** (congela y descuenta saldo de préstamos)
+5. **Registrar pago** por empleado

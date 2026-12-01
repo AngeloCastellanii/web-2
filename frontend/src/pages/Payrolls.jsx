@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { proccess } from '../api';
+import { useAuth } from '../AuthContext';
 
 const empty = {
   start_date: '',
   end_date: '',
   pay_date: '',
-  status: 'DRAFT',
   pay_frequency_id: '',
   notes: ''
 };
@@ -18,6 +19,7 @@ const freqLabel = {
 };
 
 export default function Payrolls() {
+  const { canWrite } = useAuth();
   const [rows, setRows] = useState([]);
   const [freqs, setFreqs] = useState([]);
   const [form, setForm] = useState(empty);
@@ -52,7 +54,7 @@ export default function Payrolls() {
         form.start_date,
         form.end_date,
         form.pay_date || null,
-        form.status,
+        'DRAFT',
         Number(form.pay_frequency_id),
         form.notes
       ]);
@@ -84,7 +86,6 @@ export default function Payrolls() {
       start_date: String(row.start_date).slice(0, 10),
       end_date: String(row.end_date).slice(0, 10),
       pay_date: row.pay_date ? String(row.pay_date).slice(0, 10) : '',
-      status: row.status,
       pay_frequency_id: row.pay_frequency_id,
       notes: row.notes || ''
     });
@@ -101,82 +102,80 @@ export default function Payrolls() {
       <div className="page-header">
         <h2>Nóminas</h2>
       </div>
-      <div className="panel">
-        <form onSubmit={onSubmit} className="form-grid">
-          <div className="field">
-            <label>Fecha inicio</label>
-            <input
-              type="date"
-              value={form.start_date}
-              onChange={(e) => setField('start_date', e.target.value)}
-              required
-            />
-          </div>
-          <div className="field">
-            <label>Fecha fin</label>
-            <input
-              type="date"
-              value={form.end_date}
-              onChange={(e) => setField('end_date', e.target.value)}
-              required
-            />
-          </div>
-          <div className="field">
-            <label>Fecha de pago</label>
-            <input
-              type="date"
-              value={form.pay_date}
-              onChange={(e) => setField('pay_date', e.target.value)}
-            />
-          </div>
-          <div className="field">
-            <label>Periodicidad</label>
-            <select
-              value={form.pay_frequency_id}
-              onChange={(e) => setField('pay_frequency_id', e.target.value)}
-              required
-            >
-              <option value="">Seleccionar…</option>
-              {freqs.map((f) => (
-                <option key={f.pay_frequency_id} value={f.pay_frequency_id}>
-                  {freqLabel[f.name] || f.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          {editId && (
+      {canWrite && (
+        <div className="panel">
+          <form onSubmit={onSubmit} className="form-grid">
             <div className="field">
-              <label>Estado</label>
-              <select value={form.status} onChange={(e) => setField('status', e.target.value)}>
-                <option value="DRAFT">Borrador</option>
-                <option value="FINALIZED">Finalizada</option>
+              <label>Fecha inicio</label>
+              <input
+                type="date"
+                value={form.start_date}
+                onChange={(e) => setField('start_date', e.target.value)}
+                required
+              />
+            </div>
+            <div className="field">
+              <label>Fecha fin</label>
+              <input
+                type="date"
+                value={form.end_date}
+                onChange={(e) => setField('end_date', e.target.value)}
+                required
+              />
+            </div>
+            <div className="field">
+              <label>Fecha de pago</label>
+              <input
+                type="date"
+                value={form.pay_date}
+                onChange={(e) => setField('pay_date', e.target.value)}
+              />
+            </div>
+            <div className="field">
+              <label>Periodicidad</label>
+              <select
+                value={form.pay_frequency_id}
+                onChange={(e) => setField('pay_frequency_id', e.target.value)}
+                required
+              >
+                <option value="">Seleccionar…</option>
+                {freqs.map((f) => (
+                  <option key={f.pay_frequency_id} value={f.pay_frequency_id}>
+                    {freqLabel[f.name] || f.name}
+                  </option>
+                ))}
               </select>
             </div>
-          )}
-          <div className="field">
-            <label>Notas</label>
-            <input value={form.notes} onChange={(e) => setField('notes', e.target.value)} />
-          </div>
-          <div className="field" style={{ alignSelf: 'end' }}>
-            <div className="actions">
-              <button type="submit">{editId ? 'Actualizar' : 'Crear borrador'}</button>
-              {editId && (
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={() => {
-                    setEditId(null);
-                    setForm(empty);
-                  }}
-                >
-                  Cancelar
-                </button>
-              )}
+            <div className="field">
+              <label>Notas</label>
+              <input value={form.notes} onChange={(e) => setField('notes', e.target.value)} />
             </div>
-          </div>
-        </form>
-        {msg && <div className="msg">{msg}</div>}
-      </div>
+            <div className="field" style={{ alignSelf: 'end' }}>
+              <div className="actions">
+                <button type="submit">{editId ? 'Actualizar' : 'Crear borrador'}</button>
+                {editId && (
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={() => {
+                      setEditId(null);
+                      setForm(empty);
+                    }}
+                  >
+                    Cancelar
+                  </button>
+                )}
+              </div>
+            </div>
+          </form>
+          {msg && <div className="msg">{msg}</div>}
+        </div>
+      )}
+      {!canWrite && msg && (
+        <div className="panel">
+          <div className="msg">{msg}</div>
+        </div>
+      )}
       <div className="panel table-wrap">
         <table>
           <thead>
@@ -186,6 +185,7 @@ export default function Payrolls() {
               <th>Fecha de pago</th>
               <th>Periodicidad</th>
               <th>Estado</th>
+              <th>Recibos</th>
               <th>Notas</th>
               <th />
             </tr>
@@ -204,20 +204,30 @@ export default function Payrolls() {
                     {statusLabel[r.status] || r.status}
                   </span>
                 </td>
+                <td>{r.entry_count ?? 0}</td>
                 <td>{r.notes}</td>
                 <td>
                   <div className="actions">
-                    <button type="button" className="secondary" onClick={() => startEdit(r)}>
-                      Editar
-                    </button>
-                    <button
-                      type="button"
-                      className="danger"
-                      onClick={() => remove(r.payroll_id)}
-                      disabled={r.status !== 'DRAFT'}
-                    >
-                      Eliminar
-                    </button>
+                    <Link to={`/payrolls/${r.payroll_id}`}>
+                      <button type="button" className="secondary">
+                        Abrir
+                      </button>
+                    </Link>
+                    {canWrite && (
+                      <>
+                        <button type="button" className="secondary" onClick={() => startEdit(r)}>
+                          Editar
+                        </button>
+                        <button
+                          type="button"
+                          className="danger"
+                          onClick={() => remove(r.payroll_id)}
+                          disabled={r.status !== 'DRAFT'}
+                        >
+                          Eliminar
+                        </button>
+                      </>
+                    )}
                   </div>
                 </td>
               </tr>

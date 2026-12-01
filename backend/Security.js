@@ -1,8 +1,8 @@
+
 const Security = class {
   constructor() {
     this.permissionMethod = new Map();
   }
-
   async loadPermission() {
     const r = await db.query(query.Security.loadPermissions, null);
     if (!r) {
@@ -16,7 +16,6 @@ const Security = class {
     });
     log.info(`Permisos cargados en Map: ${this.permissionMethod.size}`);
   }
-
   getPermission(objPermission) {
     const key =
       objPermission.object_de + '_' + objPermission.method_de + '_' + objPermission.profile_id;
@@ -27,19 +26,16 @@ const Security = class {
       obj.res.json({ msg: 'Acceso denegado' });
       return;
     }
-
     const check = valid.validate(obj.object_de, obj.method_de, obj.params || []);
     if (!check.ok) {
       obj.res.json({ msg: check.msg, err: 'validation' });
       return;
     }
-
     const ClassRef = reflex.getClass(obj.object_de);
     if (!ClassRef) {
       obj.res.json({ msg: 'Objeto no registrado', err: obj.object_de });
       return;
     }
-
     const instance = new ClassRef({ db: obj.db, query: obj.query });
     const method = instance[obj.method_de];
     if (typeof method !== 'function') {
@@ -57,5 +53,4 @@ const Security = class {
     }
   }
 };
-
 module.exports = Security;

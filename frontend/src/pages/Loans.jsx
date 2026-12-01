@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { proccess } from '../api';
+import { useAuth } from '../AuthContext';
 
 const empty = {
   employee_id: '',
@@ -13,6 +14,7 @@ const empty = {
 const statusLabel = { ACTIVE: 'Activo', PAID: 'Pagado' };
 
 export default function Loans() {
+  const { canWrite } = useAuth();
   const [rows, setRows] = useState([]);
   const [employees, setEmployees] = useState([]);
   const [form, setForm] = useState(empty);
@@ -92,6 +94,7 @@ export default function Loans() {
       <div className="page-header">
         <h2>Préstamos</h2>
       </div>
+      {canWrite && (
       <div className="panel">
         <form onSubmit={onSubmit} className="form-grid">
           {!editId && (
@@ -183,6 +186,12 @@ export default function Loans() {
         </form>
         {msg && <div className="msg">{msg}</div>}
       </div>
+      )}
+      {!canWrite && msg && (
+        <div className="panel">
+          <div className="msg">{msg}</div>
+        </div>
+      )}
       <div className="panel table-wrap">
         <table>
           <thead>
@@ -193,7 +202,7 @@ export default function Loans() {
               <th>Saldo</th>
               <th>Cuota</th>
               <th>Estado</th>
-              <th />
+              {canWrite && <th />}
             </tr>
           </thead>
           <tbody>
@@ -207,16 +216,18 @@ export default function Loans() {
                 <td>{r.remaining_balance}</td>
                 <td>{r.installment}</td>
                 <td>{statusLabel[r.status] || r.status}</td>
-                <td>
-                  <div className="actions">
-                    <button type="button" className="secondary" onClick={() => startEdit(r)}>
-                      Editar
-                    </button>
-                    <button type="button" className="danger" onClick={() => remove(r.loan_id)}>
-                      Cerrar
-                    </button>
-                  </div>
-                </td>
+                {canWrite && (
+                  <td>
+                    <div className="actions">
+                      <button type="button" className="secondary" onClick={() => startEdit(r)}>
+                        Editar
+                      </button>
+                      <button type="button" className="danger" onClick={() => remove(r.loan_id)}>
+                        Cerrar
+                      </button>
+                    </div>
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>

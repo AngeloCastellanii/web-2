@@ -1,3 +1,4 @@
+
 const fs = require('fs');
 const path = require('path');
 
@@ -6,14 +7,12 @@ const Reflex = class {
     this.classMap = new Map();
     this.loadClasses();
   }
-
   loadClasses() {
     const boDir = path.join(__dirname, 'BO');
     if (!fs.existsSync(boDir)) {
       log.warn('Carpeta BO no encontrada');
       return;
     }
-
     fs.readdirSync(boDir)
       .filter((file) => file.endsWith('.js'))
       .forEach((file) => {
@@ -27,10 +26,9 @@ const Reflex = class {
         }
       });
   }
-
   getClass(className) {
     return this.classMap.get(className);
   }
 };
-
 module.exports = Reflex;
+

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { proccess } from '../api';
+import { useAuth } from '../AuthContext';
 
 const empty = {
   name: '',
@@ -26,6 +27,7 @@ const calcLabel = {
 };
 
 export default function Concepts() {
+  const { canWrite } = useAuth();
   const [rows, setRows] = useState([]);
   const [form, setForm] = useState(empty);
   const [editId, setEditId] = useState(null);
@@ -93,6 +95,7 @@ export default function Concepts() {
       <div className="page-header">
         <h2>Conceptos</h2>
       </div>
+      {canWrite && (
       <div className="panel">
         <form onSubmit={onSubmit} className="form-grid">
           <div className="field">
@@ -174,6 +177,12 @@ export default function Concepts() {
         </form>
         {msg && <div className="msg">{msg}</div>}
       </div>
+      )}
+      {!canWrite && msg && (
+        <div className="panel">
+          <div className="msg">{msg}</div>
+        </div>
+      )}
       <div className="panel table-wrap">
         <table>
           <thead>
@@ -184,7 +193,7 @@ export default function Concepts() {
               <th>Categoría</th>
               <th>Cálculo</th>
               <th>Activo</th>
-              <th />
+              {canWrite && <th />}
             </tr>
           </thead>
           <tbody>
@@ -198,20 +207,22 @@ export default function Concepts() {
                   {calcLabel[r.calc_type] || r.calc_type} {r.calc_value ?? ''}
                 </td>
                 <td>{r.is_active ? 'Sí' : 'No'}</td>
-                <td>
-                  <div className="actions">
-                    <button type="button" className="secondary" onClick={() => startEdit(r)}>
-                      Editar
-                    </button>
-                    <button
-                      type="button"
-                      className="danger"
-                      onClick={() => remove(r.concept_id)}
-                    >
-                      Desactivar
-                    </button>
-                  </div>
-                </td>
+                {canWrite && (
+                  <td>
+                    <div className="actions">
+                      <button type="button" className="secondary" onClick={() => startEdit(r)}>
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        className="danger"
+                        onClick={() => remove(r.concept_id)}
+                      >
+                        Desactivar
+                      </button>
+                    </div>
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>

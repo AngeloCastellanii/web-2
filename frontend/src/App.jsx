@@ -7,6 +7,8 @@ import Departments from './pages/Departments';
 import Employees from './pages/Employees';
 import Concepts from './pages/Concepts';
 import Payrolls from './pages/Payrolls';
+import PayrollDetail from './pages/PayrollDetail';
+import Positions from './pages/Positions';
 import Loans from './pages/Loans';
 import Profiles from './pages/Profiles';
 import Permissions from './pages/Permissions';
@@ -34,9 +36,11 @@ export default function App() {
           >
             <Route index element={<Dashboard />} />
             <Route path="departments" element={<Departments />} />
+            <Route path="positions" element={<Positions />} />
             <Route path="employees" element={<Employees />} />
             <Route path="concepts" element={<Concepts />} />
             <Route path="payrolls" element={<Payrolls />} />
+            <Route path="payrolls/:id" element={<PayrollDetail />} />
             <Route path="loans" element={<Loans />} />
             <Route path="profiles" element={<Profiles />} />
             <Route path="permissions" element={<Permissions />} />

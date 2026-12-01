@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { proccess } from '../api';
+import { useAuth } from '../AuthContext';
 
 const empty = {
   person_id: '',
@@ -17,6 +18,7 @@ const empty = {
 const modalityLabel = { FIXED: 'Salario fijo', HOURLY: 'Por hora' };
 
 export default function Employees() {
+  const { canWrite } = useAuth();
   const [rows, setRows] = useState([]);
   const [persons, setPersons] = useState([]);
   const [departments, setDepartments] = useState([]);
@@ -28,13 +30,19 @@ export default function Employees() {
   const [msg, setMsg] = useState('');
 
   async function load() {
-    const [e, p, d, pos, f] = await Promise.all([
+    const requests = [
       proccess('Employee', 'listEmployees', []),
-      proccess('Person', 'listPersons', []),
       proccess('Department', 'listDepartments', []),
       proccess('Position', 'listPositions', []),
       proccess('PayFrequency', 'listPayFrequencies', [])
-    ]);
+    ];
+    if (canWrite) requests.splice(1, 0, proccess('Person', 'listPersons', []));
+    const results = await Promise.all(requests);
+    const e = results[0];
+    const p = canWrite ? results[1] : { data: [] };
+    const d = canWrite ? results[2] : results[1];
+    const pos = canWrite ? results[3] : results[2];
+    const f = canWrite ? results[4] : results[3];
     if (e.data) setRows(e.data);
     else setMsg(e.msg);
     if (p.data) setPersons(p.data);
@@ -45,7 +53,7 @@ export default function Employees() {
 
   useEffect(() => {
     load();
-  }, []);
+  }, [canWrite]);
 
   function setField(key, value) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -137,6 +145,7 @@ export default function Employees() {
       <div className="page-header">
         <h2>Empleados</h2>
       </div>
+      {canWrite && (
       <div className="panel">
         <form onSubmit={onSubmit}>
           {!editId && (
@@ -287,6 +296,12 @@ export default function Employees() {
         </form>
         {msg && <div className="msg">{msg}</div>}
       </div>
+      )}
+      {!canWrite && msg && (
+        <div className="panel">
+          <div className="msg">{msg}</div>
+        </div>
+      )}
       <div className="panel table-wrap">
         <table>
           <thead>
@@ -298,7 +313,7 @@ export default function Employees() {
               <th>Depto.</th>
               <th>Cargo</th>
               <th>Activo</th>
-              <th />
+              {canWrite && <th />}
             </tr>
           </thead>
           <tbody>
@@ -313,20 +328,22 @@ export default function Employees() {
                 <td>{r.department_name}</td>
                 <td>{r.position_name}</td>
                 <td>{r.is_active ? 'Sí' : 'No'}</td>
-                <td>
-                  <div className="actions">
-                    <button type="button" className="secondary" onClick={() => startEdit(r)}>
-                      Editar
-                    </button>
-                    <button
-                      type="button"
-                      className="danger"
-                      onClick={() => remove(r.employee_id)}
-                    >
-                      Desactivar
-                    </button>
-                  </div>
-                </td>
+                {canWrite && (
+                  <td>
+                    <div className="actions">
+                      <button type="button" className="secondary" onClick={() => startEdit(r)}>
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        className="danger"
+                        onClick={() => remove(r.employee_id)}
+                      >
+                        Desactivar
+                      </button>
+                    </div>
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>

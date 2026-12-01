@@ -75,6 +75,10 @@ export default function Login() {
         <button type="submit" disabled={busy} style={{ width: '100%' }}>
           {busy ? 'Entrando…' : 'Entrar'}
         </button>
+        <div className="login-hint">
+          Demo: admin@payroll.local / admin123 · hr@payroll.local / hr123 ·
+          empleado@payroll.local / emp123
+        </div>
       </form>
     </div>
   );

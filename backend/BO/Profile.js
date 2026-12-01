@@ -3,13 +3,11 @@ const Profile = class {
     this.db = deps.db;
     this.query = deps.query;
   }
-
   async listProfiles() {
     const r = await this.db.query(this.query.Profile.listProfiles, []);
     if (r === false) return { msg: 'Error al listar perfiles', err: 'error sql' };
     return { msg: 'ok', data: r };
   }
-
   async findProfile(id) {
     const r = await this.db.query(this.query.Profile.findProfile, [id]);
     if (r === false) return { msg: 'Error al buscar perfil', err: 'error sql' };

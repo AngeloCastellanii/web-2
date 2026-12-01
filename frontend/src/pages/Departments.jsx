@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { proccess } from '../api';
+import { useAuth } from '../AuthContext';
 
 export default function Departments() {
+  const { canWrite } = useAuth();
   const [rows, setRows] = useState([]);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -53,40 +55,47 @@ export default function Departments() {
       <div className="page-header">
         <h2>Departamentos</h2>
       </div>
-      <div className="panel">
-        <form onSubmit={onSubmit} className="form-grid">
-          <div className="field">
-            <label>Nombre</label>
-            <input value={name} onChange={(e) => setName(e.target.value)} required />
-          </div>
-          <div className="field">
-            <label>Descripción</label>
-            <input
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            />
-          </div>
-          <div className="field" style={{ alignSelf: 'end' }}>
-            <div className="actions">
-              <button type="submit">{editId ? 'Actualizar' : 'Crear'}</button>
-              {editId && (
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={() => {
-                    setEditId(null);
-                    setName('');
-                    setDescription('');
-                  }}
-                >
-                  Cancelar
-                </button>
-              )}
+      {canWrite && (
+        <div className="panel">
+          <form onSubmit={onSubmit} className="form-grid">
+            <div className="field">
+              <label>Nombre</label>
+              <input value={name} onChange={(e) => setName(e.target.value)} required />
             </div>
-          </div>
-        </form>
-        {msg && <div className="msg">{msg}</div>}
-      </div>
+            <div className="field">
+              <label>Descripción</label>
+              <input
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+              />
+            </div>
+            <div className="field" style={{ alignSelf: 'end' }}>
+              <div className="actions">
+                <button type="submit">{editId ? 'Actualizar' : 'Crear'}</button>
+                {editId && (
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={() => {
+                      setEditId(null);
+                      setName('');
+                      setDescription('');
+                    }}
+                  >
+                    Cancelar
+                  </button>
+                )}
+              </div>
+            </div>
+          </form>
+          {msg && <div className="msg">{msg}</div>}
+        </div>
+      )}
+      {!canWrite && msg && (
+        <div className="panel">
+          <div className="msg">{msg}</div>
+        </div>
+      )}
       <div className="panel table-wrap">
         <table>
           <thead>
@@ -95,7 +104,7 @@ export default function Departments() {
               <th>Nombre</th>
               <th>Descripción</th>
               <th>Activo</th>
-              <th />
+              {canWrite && <th />}
             </tr>
           </thead>
           <tbody>
@@ -105,16 +114,22 @@ export default function Departments() {
                 <td>{r.name}</td>
                 <td>{r.description}</td>
                 <td>{r.is_active ? 'Sí' : 'No'}</td>
-                <td>
-                  <div className="actions">
-                    <button type="button" className="secondary" onClick={() => startEdit(r)}>
-                      Editar
-                    </button>
-                    <button type="button" className="danger" onClick={() => remove(r.department_id)}>
-                      Desactivar
-                    </button>
-                  </div>
-                </td>
+                {canWrite && (
+                  <td>
+                    <div className="actions">
+                      <button type="button" className="secondary" onClick={() => startEdit(r)}>
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        className="danger"
+                        onClick={() => remove(r.department_id)}
+                      >
+                        Desactivar
+                      </button>
+                    </div>
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>

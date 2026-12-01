@@ -15,6 +15,24 @@ VALUES (1, 'admin@payroll.local', 'admin123', TRUE);
 
 INSERT INTO user_profile (user_id, profile_id) VALUES (1, 1);
 
+-- HR demo
+INSERT INTO person (first_name, last_name, national_id, birth_date)
+VALUES ('Ana', 'Recursos', 'V11111111', '1992-05-10');
+
+INSERT INTO "user" (person_id, email, password_hash, is_active)
+VALUES (2, 'hr@payroll.local', 'hr123', TRUE);
+
+INSERT INTO user_profile (user_id, profile_id) VALUES (2, 2);
+
+-- Employee demo (persona + usuario de solo lectura)
+INSERT INTO person (first_name, last_name, national_id, birth_date)
+VALUES ('Luis', 'Empleado', 'V22222222', '1995-08-20');
+
+INSERT INTO "user" (person_id, email, password_hash, is_active)
+VALUES (3, 'empleado@payroll.local', 'emp123', TRUE);
+
+INSERT INTO user_profile (user_id, profile_id) VALUES (3, 3);
+
 -- Catalogs
 INSERT INTO pay_frequency (name, description) VALUES
   ('WEEKLY', 'Weekly payments'),
@@ -38,6 +56,21 @@ INSERT INTO concept (name, effect, category, is_automatic, calc_type, calc_value
   ('Legal Deduction SSO', 'DEBIT', 'LEGAL_DEDUCTION', TRUE, 'PERCENT_SALARY', 0.0400),
   ('Optional Deduction', 'DEBIT', 'OPTIONAL', FALSE, 'FIXED_AMOUNT', NULL),
   ('Loan Installment', 'DEBIT', 'LOAN', TRUE, 'FIXED_AMOUNT', NULL);
+
+-- Empleados demo para generar nómina
+INSERT INTO employee (person_id, hire_date, pay_modality, base_salary, pay_frequency_id, department_id, position_id)
+VALUES
+  (3, '2024-01-15', 'FIXED', 1200.00, 3, 1, 3);
+
+INSERT INTO person (first_name, last_name, national_id, birth_date)
+VALUES ('Carla', 'Operaciones', 'V33333333', '1993-03-12');
+
+INSERT INTO employee (person_id, hire_date, pay_modality, base_salary, pay_frequency_id, department_id, position_id)
+VALUES
+  (4, '2023-06-01', 'FIXED', 1800.00, 3, 3, 1);
+
+INSERT INTO loan (employee_id, total_amount, remaining_balance, installment, start_date, status)
+VALUES (1, 600.00, 600.00, 100.00, '2025-01-01', 'ACTIVE');
 
 -- Security objects
 INSERT INTO object (object_de) VALUES
@@ -86,7 +119,17 @@ SELECT object_id, m FROM object, (VALUES
 
 INSERT INTO method (object_id, method_de)
 SELECT object_id, m FROM object, (VALUES
-  ('listPayrolls'), ('findPayroll'), ('insertPayroll'), ('updatePayroll'), ('deletePayroll')
+  ('listPayrolls'),
+  ('findPayroll'),
+  ('insertPayroll'),
+  ('updatePayroll'),
+  ('deletePayroll'),
+  ('generatePayroll'),
+  ('getPayrollFull'),
+  ('addManualDetail'),
+  ('removeDetail'),
+  ('finalizePayroll'),
+  ('registerPayment')
 ) AS t(m) WHERE object_de = 'Payroll';
 
 INSERT INTO method (object_id, method_de)
@@ -116,11 +159,15 @@ INNER JOIN object o ON o.object_id = m.object_id
 WHERE m.method_atx = TRUE
   AND o.object_de NOT IN ('Profile', 'Permission');
 
--- Employee: solo listar y buscar
+-- Employee: solo listar, buscar y ver detalle de nómina
 INSERT INTO permission (profile_id, method_id)
 SELECT 3, m.method_id
 FROM method m
 INNER JOIN object o ON o.object_id = m.object_id
 WHERE m.method_atx = TRUE
   AND o.object_de IN ('Department', 'Position', 'PayFrequency', 'Employee', 'Concept', 'Payroll', 'Loan')
-  AND (m.method_de LIKE 'list%' OR m.method_de LIKE 'find%');
+  AND (
+    m.method_de LIKE 'list%'
+    OR m.method_de LIKE 'find%'
+    OR m.method_de = 'getPayrollFull'
+  );

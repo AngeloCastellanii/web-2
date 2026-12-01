@@ -29,8 +29,11 @@ export function AuthProvider({ children }) {
     setUser(null);
   }
 
+  const isAdmin = user?.profile_id === 1;
+  const canWrite = user?.profile_id === 1 || user?.profile_id === 2;
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, logout, isAdmin, canWrite }}>
       {children}
     </AuthContext.Provider>
   );

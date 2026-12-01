@@ -2,12 +2,10 @@ const Session = class {
   constructor(ssn, app) {
     app.use(ssn(config.session));
   }
-
   sessionExist(req) {
     if (req.session.sessionObj) return true;
     return false;
   }
-
   createSession(req, r) {
     req.session.sessionObj = {
       user_na: r[0].email,
@@ -18,7 +16,6 @@ const Session = class {
       last_name: r[0].last_name
     };
   }
-
   logout(req, res) {
     req.session.destroy((err) => {
       if (err) {
@@ -28,7 +25,6 @@ const Session = class {
       res.send(JSON.stringify({ msg: 'Sesión finalizada' }));
     });
   }
-
   login(req, res) {
     if (req.body.user && req.body.pw) {
       this.authenticate(req, (r) => {
@@ -54,7 +50,6 @@ const Session = class {
       res.end(JSON.stringify({ msg: 'Datos de inicio de sesión inválidos' }));
     }
   }
-
   me(req, res) {
     if (this.sessionExist(req)) {
       res.send(JSON.stringify({ user: req.session.sessionObj }));
@@ -62,7 +57,6 @@ const Session = class {
       res.status(401).send(JSON.stringify({ msg: 'No hay sesión activa' }));
     }
   }
-
   authenticate(req, callback) {
     const user = req.body.user;
     const pw = req.body.pw;

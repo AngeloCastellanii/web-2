@@ -58,17 +58,14 @@ app.use(
 );
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
-
 app.get('/', (req, res) => {
   res.send(JSON.stringify({ msg: 'API de nómina activa', status: 'ok' }));
 });
-
 app.post('/proccess', async (req, res) => {
   if (!sess.sessionExist(req)) {
     res.end(JSON.stringify({ msg: 'Debe iniciar sesión primero' }));
     return;
   }
-
   const ctx = {
     object_de: req.body.object_de,
     method_de: req.body.method_de,
@@ -79,22 +76,17 @@ app.post('/proccess', async (req, res) => {
     req,
     res
   };
-
   await sec.exeMethod(ctx);
 });
-
 app.post('/login', (req, res) => {
   sess.login(req, res);
 });
-
 app.post('/logout', (req, res) => {
   sess.logout(req, res);
 });
-
 app.get('/me', (req, res) => {
   sess.me(req, res);
 });
-
 async function start() {
   await sec.loadPermission();
   app.listen(config.server.port, () => {
@@ -106,5 +98,4 @@ async function start() {
     );
   });
 }
-
 start();

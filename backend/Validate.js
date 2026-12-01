@@ -3,18 +3,15 @@ const Validate = class {
     this.validationMap = new Map();
     this.loadRules();
   }
-
   isEmpty(value) {
     if (value === null || value === undefined) return true;
     if (String(value).trim() === '') return true;
     return false;
   }
-
   isPositiveNumber(value) {
     const n = Number(value);
     return !isNaN(n) && n >= 0;
   }
-
   requireParams(params, minLength, labels) {
     if (!Array.isArray(params) || params.length < minLength) {
       return { ok: false, msg: 'Faltan parámetros requeridos' };
@@ -143,6 +140,34 @@ const Validate = class {
     this.validationMap.set('Payroll_deletePayroll', (params) =>
       this.requireParams(params, 1, ['id'])
     );
+    this.validationMap.set('Payroll_generatePayroll', (params) =>
+      this.requireParams(params, 1, ['id'])
+    );
+    this.validationMap.set('Payroll_getPayrollFull', (params) =>
+      this.requireParams(params, 1, ['id'])
+    );
+    this.validationMap.set('Payroll_addManualDetail', (params) => {
+      const base = this.requireParams(params, 4, ['registro', 'concepto', 'cantidad', 'monto']);
+      if (!base.ok) return base;
+      if (!this.isPositiveNumber(params[2]) || Number(params[2]) <= 0) {
+        return { ok: false, msg: 'La cantidad debe ser mayor a 0' };
+      }
+      if (!this.isPositiveNumber(params[3]) || Number(params[3]) <= 0) {
+        return { ok: false, msg: 'El monto debe ser mayor a 0' };
+      }
+      return { ok: true };
+    });
+    this.validationMap.set('Payroll_removeDetail', (params) =>
+      this.requireParams(params, 1, ['detalle'])
+    );
+    this.validationMap.set('Payroll_finalizePayroll', (params) =>
+      this.requireParams(params, 1, ['id'])
+    );
+    this.validationMap.set('Payroll_registerPayment', (params) => {
+      const base = this.requireParams(params, 2, ['registro', 'fecha_pago']);
+      if (!base.ok) return base;
+      return { ok: true };
+    });
 
     this.validationMap.set('Loan_insertLoan', (params) => {
       const base = this.requireParams(params, 5, [
