@@ -3,7 +3,8 @@ import { proccess } from '../api';
 import { useAuth } from '../AuthContext';
 
 export default function Departments() {
-  const { canWrite } = useAuth();
+  const { can } = useAuth();
+  const canWrite = can('Department', 'insertDepartment');
   const [rows, setRows] = useState([]);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');

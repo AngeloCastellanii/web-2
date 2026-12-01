@@ -3,7 +3,8 @@ import { proccess } from '../api';
 import { useAuth } from '../AuthContext';
 
 export default function Positions() {
-  const { canWrite } = useAuth();
+  const { can } = useAuth();
+  const canWrite = can('Position', 'insertPosition');
   const [rows, setRows] = useState([]);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');

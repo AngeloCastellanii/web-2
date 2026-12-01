@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { proccess } from '../api';
 import { useAuth } from '../AuthContext';
+import { LOAN_STATUS } from '../constants';
 
 const empty = {
   employee_id: '',
@@ -8,13 +9,17 @@ const empty = {
   remaining_balance: '',
   installment: '',
   start_date: '',
-  status: 'ACTIVE'
+  status: LOAN_STATUS.ACTIVE
 };
 
-const statusLabel = { ACTIVE: 'Activo', PAID: 'Pagado' };
+const statusLabel = {
+  [LOAN_STATUS.ACTIVE]: 'Activo',
+  [LOAN_STATUS.PAID]: 'Pagado'
+};
 
 export default function Loans() {
-  const { canWrite } = useAuth();
+  const { can } = useAuth();
+  const canWrite = can('Loan', 'insertLoan');
   const [rows, setRows] = useState([]);
   const [employees, setEmployees] = useState([]);
   const [form, setForm] = useState(empty);
@@ -60,7 +65,7 @@ export default function Loans() {
         balance,
         Number(form.installment),
         form.start_date,
-        'ACTIVE'
+        LOAN_STATUS.ACTIVE
       ]);
     }
     setMsg(r.msg);
@@ -161,8 +166,8 @@ export default function Loans() {
             <div className="field">
               <label>Estado</label>
               <select value={form.status} onChange={(e) => setField('status', e.target.value)}>
-                <option value="ACTIVE">Activo</option>
-                <option value="PAID">Pagado</option>
+                <option value={LOAN_STATUS.ACTIVE}>Activo</option>
+                <option value={LOAN_STATUS.PAID}>Pagado</option>
               </select>
             </div>
           )}

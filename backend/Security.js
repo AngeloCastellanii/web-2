@@ -19,6 +19,17 @@ const Security = class {
     log.info(`Permisos cargados en Map: ${this.permissionMethod.size}`);
   }
 
+  // Lista claves "Objeto_metodo" permitidas para un profile_id (desde el Map en memoria)
+  listMethodsForProfile(profileId) {
+    const suffix = '_' + String(profileId);
+    const methods = [];
+    for (const key of this.permissionMethod.keys()) {
+      if (!key.endsWith(suffix)) continue;
+      methods.push(key.slice(0, -suffix.length));
+    }
+    return methods;
+  }
+
   // Consulta rápida: ¿este perfil puede este objeto+método?
   getPermission(objPermission) {
     const key =
@@ -48,8 +59,8 @@ const Security = class {
       return;
     }
 
-    // 4) Instanciar BO y localizar el método
-    const instance = new ClassRef({ db: obj.db, query: obj.query });
+    // 4) Instanciar BO (inyecta sec para recargar permisos sin global) y localizar método
+    const instance = new ClassRef({ db: obj.db, query: obj.query, sec: this });
     const method = instance[obj.method_de];
     if (typeof method !== 'function') {
       obj.res.json({ msg: 'Método no encontrado', err: obj.method_de });

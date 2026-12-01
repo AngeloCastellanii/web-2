@@ -2,8 +2,12 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { proccess } from '../api';
 import { useAuth } from '../AuthContext';
+import { CONCEPT_EFFECT, PAYMENT_METHOD, PAYROLL_STATUS } from '../constants';
 
-const statusLabel = { DRAFT: 'Borrador', FINALIZED: 'Finalizada' };
+const statusLabel = {
+  [PAYROLL_STATUS.DRAFT]: 'Borrador',
+  [PAYROLL_STATUS.FINALIZED]: 'Finalizada'
+};
 
 function money(v) {
   return Number(v || 0).toFixed(2);
@@ -11,7 +15,12 @@ function money(v) {
 
 export default function PayrollDetail() {
   const { id } = useParams();
-  const { canWrite } = useAuth();
+  const { can } = useAuth();
+  const canGenerate = can('Payroll', 'generatePayroll');
+  const canFinalize = can('Payroll', 'finalizePayroll');
+  const canAddDetail = can('Payroll', 'addManualDetail');
+  const canRemoveDetail = can('Payroll', 'removeDetail');
+  const canPay = can('Payroll', 'registerPayment');
   const [data, setData] = useState(null);
   const [concepts, setConcepts] = useState([]);
   const [msg, setMsg] = useState('');
@@ -24,7 +33,7 @@ export default function PayrollDetail() {
   const [payForm, setPayForm] = useState({
     entryId: '',
     payment_date: new Date().toISOString().slice(0, 10),
-    payment_method: 'TRANSFER',
+    payment_method: PAYMENT_METHOD.TRANSFER,
     notes: ''
   });
 
@@ -102,8 +111,8 @@ export default function PayrollDetail() {
   }
 
   const { payroll, entries, totals } = data;
-  const isDraft = payroll.status === 'DRAFT';
-  const isFinal = payroll.status === 'FINALIZED';
+  const isDraft = payroll.status === PAYROLL_STATUS.DRAFT;
+  const isFinal = payroll.status === PAYROLL_STATUS.FINALIZED;
 
   return (
     <div>
@@ -143,20 +152,24 @@ export default function PayrollDetail() {
             <strong>{entries.length}</strong>
           </div>
         </div>
-        {canWrite && (
+        {(canGenerate || canFinalize) && (
           <div className="actions" style={{ marginTop: '1rem' }}>
             {isDraft && (
               <>
-                <button type="button" onClick={generate}>
-                  {entries.length ? 'Regenerar' : 'Generar'} recibos
-                </button>
-                <button
-                  type="button"
-                  onClick={finalize}
-                  disabled={!entries.length}
-                >
-                  Finalizar nómina
-                </button>
+                {canGenerate && (
+                  <button type="button" onClick={generate}>
+                    {entries.length ? 'Regenerar' : 'Generar'} recibos
+                  </button>
+                )}
+                {canFinalize && (
+                  <button
+                    type="button"
+                    onClick={finalize}
+                    disabled={!entries.length}
+                  >
+                    Finalizar nómina
+                  </button>
+                )}
               </>
             )}
           </div>
@@ -164,7 +177,7 @@ export default function PayrollDetail() {
         {msg && <div className="msg">{msg}</div>}
       </div>
 
-      {canWrite && isDraft && entries.length > 0 && (
+      {canAddDetail && isDraft && entries.length > 0 && (
         <div className="panel">
           <h3>Agregar concepto manual</h3>
           <form onSubmit={addManual} className="form-grid">
@@ -227,7 +240,7 @@ export default function PayrollDetail() {
         </div>
       )}
 
-      {canWrite && isFinal && (
+      {canPay && isFinal && (
         <div className="panel">
           <h3>Registrar pago</h3>
           <form onSubmit={registerPay} className="form-grid">
@@ -263,9 +276,9 @@ export default function PayrollDetail() {
                 value={payForm.payment_method}
                 onChange={(e) => setPayForm((p) => ({ ...p, payment_method: e.target.value }))}
               >
-                <option value="TRANSFER">Transferencia</option>
-                <option value="CASH">Efectivo</option>
-                <option value="CHECK">Cheque</option>
+                <option value={PAYMENT_METHOD.TRANSFER}>Transferencia</option>
+                <option value={PAYMENT_METHOD.CASH}>Efectivo</option>
+                <option value={PAYMENT_METHOD.CHECK}>Cheque</option>
               </select>
             </div>
             <div className="field">
@@ -298,17 +311,19 @@ export default function PayrollDetail() {
                 <th>Efecto</th>
                 <th>Cantidad</th>
                 <th>Monto</th>
-                {canWrite && isDraft && <th />}
+                {canRemoveDetail && isDraft && <th />}
               </tr>
             </thead>
             <tbody>
               {(entry.details || []).map((d) => (
                 <tr key={d.payroll_detail_id}>
                   <td>{d.concept_name}</td>
-                  <td>{d.effect === 'CREDIT' ? 'Ingreso' : 'Deducción'}</td>
+                  <td>
+                    {d.effect === CONCEPT_EFFECT.CREDIT ? 'Ingreso' : 'Deducción'}
+                  </td>
                   <td>{d.quantity}</td>
                   <td>{money(d.amount)}</td>
-                  {canWrite && isDraft && (
+                  {canRemoveDetail && isDraft && (
                     <td>
                       <button
                         type="button"
@@ -333,7 +348,8 @@ export default function PayrollDetail() {
       {!entries.length && (
         <div className="panel">
           <p style={{ margin: 0, color: 'var(--muted)' }}>
-            Esta nómina aún no tiene recibos. {canWrite ? 'Usa “Generar recibos”.' : ''}
+            Esta nómina aún no tiene recibos.{' '}
+            {canGenerate ? 'Usa “Generar recibos”.' : ''}
           </p>
         </div>
       )}

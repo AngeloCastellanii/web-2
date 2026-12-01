@@ -1,4 +1,12 @@
-﻿const Payroll = class {
+﻿const {
+  PAYROLL_STATUS,
+  CONCEPT_EFFECT,
+  CONCEPT_CATEGORY,
+  CALC_TYPE,
+  PAYMENT_METHOD
+} = require('../constants');
+
+const Payroll = class {
   constructor(deps) {
     this.db = deps.db;
     this.query = deps.query;
@@ -26,7 +34,7 @@
       startDate,
       endDate,
       payDate || null,
-      status || 'DRAFT',
+      status || PAYROLL_STATUS.DRAFT,
       payFrequencyId,
       notes || null
     ]);
@@ -41,7 +49,7 @@
       startDate,
       endDate,
       payDate || null,
-      'DRAFT',
+      PAYROLL_STATUS.DRAFT,
       payFrequencyId,
       notes || null
     ]);
@@ -61,7 +69,7 @@
           err.code = 'not_found';
           throw err;
         }
-        if (payroll[0].status !== 'DRAFT') {
+        if (payroll[0].status !== PAYROLL_STATUS.DRAFT) {
           const err = new Error('Solo se pueden eliminar nóminas en borrador');
           err.code = 'invalid';
           throw err;
@@ -89,7 +97,7 @@
     let deductions = 0;
     details.forEach((d) => {
       const amount = Number(d.amount) || 0;
-      if (d.effect === 'CREDIT') earnings += amount;
+      if (d.effect === CONCEPT_EFFECT.CREDIT) earnings += amount;
       else deductions += amount;
     });
     earnings = this.roundMoney(earnings);
@@ -106,13 +114,16 @@
 
   calcConceptAmount(concept, employee) {
     const base = Number(employee.base_salary) || 0;
-    if (concept.category === 'BASE_SALARY' || concept.calc_type === 'FIXED_AMOUNT') {
+    if (
+      concept.category === CONCEPT_CATEGORY.BASE_SALARY ||
+      concept.calc_type === CALC_TYPE.FIXED_AMOUNT
+    ) {
       if (concept.calc_value !== null && concept.calc_value !== undefined) {
         return this.roundMoney(concept.calc_value);
       }
       return this.roundMoney(base);
     }
-    if (concept.calc_type === 'PERCENT_SALARY') {
+    if (concept.calc_type === CALC_TYPE.PERCENT_SALARY) {
       return this.roundMoney(base * Number(concept.calc_value || 0));
     }
     return 0;
@@ -128,7 +139,7 @@
           throw err;
         }
         const payroll = payrollRows[0];
-        if (payroll.status !== 'DRAFT') {
+        if (payroll.status !== PAYROLL_STATUS.DRAFT) {
           const err = new Error('Solo se puede generar una nómina en borrador');
           err.code = 'invalid';
           throw err;
@@ -160,7 +171,7 @@
           const entry = entryRows[0];
 
           for (const concept of concepts) {
-            if (concept.category === 'LOAN') continue;
+            if (concept.category === CONCEPT_CATEGORY.LOAN) continue;
             const amount = this.calcConceptAmount(concept, employee);
             if (amount <= 0) continue;
             await q(this.query.Payroll.insertDetail, [
@@ -261,7 +272,7 @@
           err.code = 'not_found';
           throw err;
         }
-        if (entries[0].payroll_status !== 'DRAFT') {
+        if (entries[0].payroll_status !== PAYROLL_STATUS.DRAFT) {
           const err = new Error('Solo se pueden editar detalles en borrador');
           err.code = 'invalid';
           throw err;
@@ -305,7 +316,7 @@
           throw err;
         }
         const detail = details[0];
-        if (detail.payroll_status !== 'DRAFT') {
+        if (detail.payroll_status !== PAYROLL_STATUS.DRAFT) {
           const err = new Error('Solo se pueden editar detalles en borrador');
           err.code = 'invalid';
           throw err;
@@ -329,7 +340,7 @@
           err.code = 'not_found';
           throw err;
         }
-        if (payrollRows[0].status !== 'DRAFT') {
+        if (payrollRows[0].status !== PAYROLL_STATUS.DRAFT) {
           const err = new Error('La nómina ya está finalizada');
           err.code = 'invalid';
           throw err;
@@ -370,7 +381,7 @@
           throw err;
         }
         const entry = entries[0];
-        if (entry.payroll_status !== 'FINALIZED') {
+        if (entry.payroll_status !== PAYROLL_STATUS.FINALIZED) {
           const err = new Error('Solo se puede pagar una nómina finalizada');
           err.code = 'invalid';
           throw err;
@@ -391,7 +402,7 @@
           entryId,
           paymentDate,
           amount,
-          paymentMethod || 'TRANSFER',
+          paymentMethod || PAYMENT_METHOD.TRANSFER,
           notes || null
         ]);
         return payment[0];

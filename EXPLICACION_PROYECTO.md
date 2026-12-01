@@ -3,6 +3,8 @@
 Documento corto para entender el proyecto sin leerlo entero.  
 Idea central: **una sola puerta de API** (`/proccess`) y un framework de 4 piezas (Session, Security, Reflex, Validate) que despacha a los BO.
 
+La UI **no** decide con `profile_id === 1`. Usa la lista de permisos reales que vienen del backend.
+
 ---
 
 ## 1. Qué es
@@ -13,7 +15,8 @@ App de nómina universitaria:
 - **Frontend:** React + Vite  
 - **Patrón:** objeto + método + permisos por perfil (estilo curso)
 
-Hay **3 usuarios** demo (ver `README.md`): Admin, HR y Empleado.
+Hay **3 usuarios** demo (ver `README.md`): Admin, HR y Empleado.  
+El seed también trae departamentos, cargos, empleados, préstamos y nóminas borrador de prueba.
 
 ---
 
@@ -21,23 +24,27 @@ Hay **3 usuarios** demo (ver `README.md`): Admin, HR y Empleado.
 
 ```
 web 2/
-├── schema.dbml              → modelo conceptual
+├── schema.dbml                 → modelo conceptual
+├── EXPLICACION_PROYECTO.md      → esta guía
 ├── backend/
-│   ├── PlainServer.js       → arranque + rutas
-│   ├── Session.js           → login / sesión
-│   ├── Security.js          → permisos + ejecución
-│   ├── Reflex.js            → carga de BO
-│   ├── Validate.js          → reglas de params
-│   ├── DBComponent.js       → SQL (+ transacciones)
-│   ├── Querys.json          → sentencias SQL
-│   ├── Log.js               → logs
-│   ├── BO/                  → 10 business objects
-│   └── sql/                 → schema, seed, patch, roles
+│   ├── PlainServer.js          → arranque + rutas
+│   ├── Session.js              → login / sesión /me
+│   ├── Security.js             → permisos + ejecución
+│   ├── Reflex.js               → carga de BO
+│   ├── Validate.js             → reglas de params
+│   ├── constants.js            → DRAFT, CREDIT, etc. (sin strings sueltos)
+│   ├── DBComponent.js          → SQL (+ transacciones)
+│   ├── Querys.json             → sentencias SQL
+│   ├── Log.js                  → logs
+│   ├── BO/                     → 10 business objects
+│   └── sql/                    → schema, seed, patch, roles
 └── frontend/src/
-    ├── api.js               → fetch al backend
-    ├── AuthContext.jsx      → usuario + canWrite
-    ├── App.jsx              → rutas
-    └── pages/               → pantallas
+    ├── api.js                  → fetch al backend
+    ├── constants.js            → mismos estados/efectos del dominio
+    ├── AuthContext.jsx         → usuario + permissions[] + can()
+    ├── App.jsx                 → rutas
+    ├── components/Layout.jsx   → menú según permisos
+    └── pages/                  → pantallas
 ```
 
 ---
@@ -46,16 +53,16 @@ web 2/
 
 Archivo: `backend/PlainServer.js`
 
-| Paso | Líneas | Qué hace |
-|------|--------|----------|
-| Carga config | 29–39 | `config.json` + `config.local.json` |
-| Globals | 40–44 | `query`, `db`, `log`, `valid`, `reflex` |
-| Sesión + seguridad | 48–49 | `sess`, `sec` |
-| Rutas | 61–88 | `/`, `/proccess`, `/login`, `/logout`, `/me` |
-| Listen | 90–101 | carga permisos y abre el puerto |
+| Paso | Qué hace |
+|------|----------|
+| Carga config | `config.json` + `config.local.json` |
+| Globals | `query`, `db`, `log`, `valid`, `reflex` |
+| Sesión + seguridad | `sess`, `sec` (`sec` = instancia de Security) |
+| Rutas | `/`, `/proccess`, `/login`, `/logout`, `/me` |
+| Listen | `sec.loadPermission()` y abre el puerto |
 
-Al crear `new Reflex()` (línea 44) se leen todos los `.js` de `BO/` y quedan en memoria.  
-Al hacer `sec.loadPermission()` (línea 91) se cargan los permisos de BD a un `Map`.
+- `new Reflex()` lee `BO/*.js` → `classMap` en RAM  
+- `sec.loadPermission()` copia permisos de BD → `permissionMethod` Map  
 
 ---
 
@@ -64,23 +71,23 @@ Al hacer `sec.loadPermission()` (línea 91) se cargan los permisos de BD a un `M
 ```
 Frontend (api.proccess)
     → POST /proccess
-        → ¿hay sesión?          PlainServer 64–68
-        → arma ctx              PlainServer 69–78
-        → sec.exeMethod(ctx)    Security 24–54
-              1) permiso        getPermission 19–22
-              2) validación     valid.validate
-              3) clase BO       reflex.getClass
-              4) new + apply    instancia y método
-              5) res.json       respuesta al cliente
+        → ¿hay sesión?          PlainServer
+        → arma ctx (profile_id desde sesión)
+        → sec.exeMethod(ctx)    Security
+              1) permiso
+              2) Validate
+              3) Reflex.getClass
+              4) new BO({ db, query, sec }) + method.apply
+              5) res.json
 ```
 
-El body siempre luce así:
+Body típico:
 
 ```json
 { "object_de": "Employee", "method_de": "listEmployees", "params": [] }
 ```
 
-`profile_id` **no** viene del cliente: lo pone el server desde la sesión (línea 72).
+`profile_id` **no** lo manda el cliente: lo pone el server desde la sesión.
 
 ---
 
@@ -88,154 +95,147 @@ El body siempre luce así:
 
 ### Session — `backend/Session.js`
 
-| Método | Líneas | Rol |
-|--------|--------|-----|
-| `login` | 28–51 | recibe user/pw → autentica → crea sesión |
-| `authenticate` | 60–67 | SQL en `Querys.json` → Session.authenticate |
-| `createSession` | 9–17 | guarda `sessionObj` (incluye `profile_id`) |
-| `sessionExist` | 5–7 | ¿hay sesión? |
-| `me` / `logout` | 53–58 / 19–26 | estado actual / destruir |
+| Método | Rol |
+|--------|-----|
+| `login` | autentica, crea sesión, responde user + **permissions[]** |
+| `authenticate` | SQL con email/password (+ `profile_name`) |
+| `createSession` | guarda `sessionObj` (incluye `profile_id` y `profile_name`) |
+| `me` | “¿quién soy?” → usuario de sesión + permissions actualizados |
+| `logout` | destruye la sesión |
+
+`/me` se usa al recargar la app para recuperar sesión sin volver a pedir la contraseña.
 
 ### Security — `backend/Security.js`
 
-| Método | Líneas | Rol |
-|--------|--------|-----|
-| `loadPermission` | 6–17 | BD → `permissionMethod` Map |
-| `getPermission` | 19–22 | clave `objeto_método_perfil` |
-| `exeMethod` | 24–54 | autoriza, valida, refleja, ejecuta |
+| Método | Rol |
+|--------|-----|
+| `loadPermission` | BD → Map `Objeto_metodo_perfil` |
+| `listMethodsForProfile` | lista `Objeto_metodo` de un perfil (para el front) |
+| `getPermission` | ¿puede este request? |
+| `exeMethod` | autoriza, valida, refleja, ejecuta |
+
+Al instanciar un BO pasa `sec: this` para que Permission recargue permisos **sin** usar `global.sec`.
 
 ### Reflex — `backend/Reflex.js`
 
-| Método | Líneas | Rol |
-|--------|--------|-----|
-| `loadClasses` | 10–27 | escanea `BO/*.js` → `classMap.set(nombre, clase)` |
-| `getClass` | 29–31 | busca clase por nombre |
-
-No cachea datos de nómina: solo **clases** en RAM.
+Carga BO al arrancar. `getClass("Employee")` saca la clase del Map.  
+No cachea datos de nómina: solo clases.
 
 ### Validate — `backend/Validate.js`
 
-Mapa de reglas `Objeto_metodo` → función.  
-Si no hay regla para ese método, deja pasar (`validate`, ~línea 186).  
-Se usa desde Security línea 29.
+Reglas `Objeto_metodo`. Si no hay regla → deja pasar.  
+Usa constantes de efecto (`CREDIT`/`DEBIT`) desde `constants.js`.
 
-### DBComponent — `backend/DBComponent.js`
+### DBComponent
 
-- `query` → SQL normal  
-- `withTransaction` → BEGIN/COMMIT/ROLLBACK (lo usa el motor de nómina)
-
----
-
-## 6. Los 10 BO (carpeta `backend/BO/`)
-
-Todos reciben `{ db, query }` en el constructor y ejecutan SQL de `Querys.json`.
-
-| # | BO | Qué hace | Métodos principales |
-|---|----|----------|---------------------|
-| 1 | **Department** | Departamentos | list / find / insert / update / delete |
-| 2 | **Position** | Cargos | igual CRUD |
-| 3 | **PayFrequency** | Periodicidad (semanal, quincenal, mensual) | list / find |
-| 4 | **Person** | Personas (cédula, nombre) | CRUD |
-| 5 | **Employee** | Empleado = persona + salario + depto + cargo | CRUD |
-| 6 | **Concept** | Conceptos de pago/descuento | CRUD |
-| 7 | **Loan** | Préstamos y cuotas | CRUD (delete = cerrar/pagar) |
-| 8 | **Payroll** | Motor de nómina | ver sección 7 |
-| 9 | **Profile** | Perfiles (Admin, HR, Employee) | list / find |
-| 10 | **Permission** | Ver/otorgar/quitar permisos | listMethods, grant, revoke |
-
-**9 de 10** son CRUD parecidos. El especial es **Payroll**.
-
-Cuando Permission cambia un permiso, recarga el Map:
-
-- `grantPermission` / `revokePermission` → llaman `sec.loadPermission()`  
-  (`backend/BO/Permission.js`, ~líneas 19 y 27)
+- `query` → SQL  
+- `withTransaction` → BEGIN/COMMIT/ROLLBACK (nómina)
 
 ---
 
-## 7. Flujo de nómina (lo importante)
+## 6. Los 10 BO (`backend/BO/`)
 
-Archivo: `backend/BO/Payroll.js`  
-Pantalla: `frontend/src/pages/PayrollDetail.jsx`
+Reciben `{ db, query }` (Permission también `sec`).
+
+| # | BO | Qué hace |
+|---|----|----------|
+| 1 | Department | Departamentos |
+| 2 | Position | Cargos |
+| 3 | PayFrequency | Periodicidad |
+| 4 | Person | Personas |
+| 5 | Employee | Empleado + salario + depto + cargo |
+| 6 | Concept | Conceptos de pago/descuento |
+| 7 | Loan | Préstamos |
+| 8 | Payroll | Motor de nómina |
+| 9 | Profile | Perfiles |
+| 10 | Permission | list / grant / revoke (+ `this.sec.loadPermission()`) |
+
+---
+
+## 7. Flujo de nómina
+
+`backend/BO/Payroll.js` + `frontend/src/pages/PayrollDetail.jsx`  
+Estados desde `constants`: `DRAFT` / `FINALIZED`.
 
 ```
-1. insertPayroll     → cabecera DRAFT
-2. generatePayroll   → crea payroll_entry + payroll_detail
-                      (salario, SSO %, cuotas préstamo)
-3. addManualDetail   → bonos / horas extra (opcional)
-4. finalizePayroll   → status FINALIZED + baja saldo préstamos
-5. registerPayment   → registra pago del neto por empleado
+1. insertPayroll      → cabecera borrador
+2. generatePayroll    → entries + details (salario, SSO %, préstamos)
+3. addManualDetail    → bonos / horas extra
+4. finalizePayroll    → FINALIZED + baja saldo préstamos
+5. registerPayment    → pago del neto
 ```
 
-Tablas involucradas:
-
-- `payroll` → período  
-- `payroll_entry` → un recibo por empleado  
-- `payroll_detail` → líneas (concepto + monto; `loan_id` si es cuota)  
-- `payment` → pago real  
-
-`getPayrollFull` arma cabecera + entradas + detalles + pagos + totales.
+Tablas: `payroll`, `payroll_entry`, `payroll_detail`, `payment`.
 
 ---
 
-## 8. Frontend (cómo habla con el backend)
+## 8. Frontend y permisos dinámicos
 
-| Archivo | Rol |
-|---------|-----|
-| `api.js` | `login`, `logout`, `me`, `proccess(object, method, params)` |
-| `AuthContext.jsx` | guarda usuario; `canWrite` (Admin/HR); `isAdmin` |
-| `App.jsx` | rutas protegidas |
-| `Layout.jsx` | menú; Perfiles/Permisos solo Admin |
-| `pages/*` | cada pantalla llama `proccess('BO', 'metodo', [...])` |
+| Pieza | Rol |
+|-------|-----|
+| `api.js` | `login`, `logout`, `me`, `proccess` |
+| `AuthContext.jsx` | guarda `user.permissions`; expone `can(objeto, método)` |
+| `Layout.jsx` | menú solo si `can('X', 'list...')` |
+| Páginas | formularios/botones según `can('X', 'insert...')` etc. |
+| `constants.js` | mismos estados/efectos que el backend |
 
-Ejemplo: listar empleados = `proccess('Employee', 'listEmployees', [])`.
+Ejemplo:
+
+```js
+can('Payroll', 'generatePayroll')  // true/false según BD
+```
+
+`canWrite` / `isAdmin` en el front **se derivan** de permisos (ej. tener `insert` o `grantPermission`), no de IDs fijos.
+
+Tras grant/revoke, `Permissions.jsx` llama `refreshUser()` para actualizar el menú/sesión.
 
 ---
 
-## 9. Datos y permisos
+## 9. Datos y permisos en BD
 
-- `backend/sql/schema.sql` → tablas + vistas (`v_profile_permission`, etc.)  
-- `backend/sql/seed.sql` → perfiles, usuarios, conceptos, métodos, permisos, empleados demo  
-- Permisos en BD: `object` → `method` → `permission` (por `profile_id`)  
-- Al arrancar, eso se copia a `Security.permissionMethod`
+- `schema.sql` → tablas + vistas  
+- `seed.sql` → perfiles, usuarios, catálogos, empleados demo, préstamos, nóminas borrador, métodos y permisos  
 
-Perfiles:
+Cadena: `object` → `method` → `permission` (por perfil) → al arrancar va al Map de Security → al login/`/me` viaja al front.
 
-1. **Admin** → todo  
-2. **HR** → negocio, sin Profile/Permission  
+Perfiles tipicos del seed:
+
+1. **Admin** → casi todo  
+2. **HR** → negocio, sin administrar Profile/Permission  
 3. **Empleado** → list/find (+ ver detalle de nómina)
 
 ---
 
-## 10. Cómo se comunican (resumen visual)
+## 10. Cómo se comunican
 
 ```
-[React pages]
-     │  api.proccess
+[React] api.login / api.me ──► Session ──► user + permissions[]
+[React] api.proccess
      ▼
-[PlainServer] ──sesión──► [Session]
-     │
+[PlainServer] ──sesión──► Session
      ▼
-[Security] ──permiso──► Map en memoria
-     │
-     ├──► [Validate] reglas
-     ├──► [Reflex]   classMap → BO
-     └──► [BO] ──SQL──► [DBComponent] ──► PostgreSQL
+[Security] Map permisos
+     ├── Validate
+     ├── Reflex → BO({ db, query, sec })
+     └── DBComponent → PostgreSQL
               ▲
-              └── textos SQL en Querys.json
+         Querys.json
 ```
 
 ---
 
-## 11. Dónde mirar si te preguntan en clase
+## 11. Preguntas típicas de clase
 
-1. **“¿Cómo entra un request?”** → `PlainServer.js` 64–79 + `Security.js` 24–47  
-2. **“¿Dónde se registran los BO?”** → `Reflex.js` 10–27 (`classMap.set`)  
-3. **“¿Dónde se crean permisos en memoria?”** → `Security.js` 6–17  
-4. **“¿Cómo se calcula la nómina?”** → `Payroll.js` → `generatePayroll` / `finalizePayroll`  
-5. **“¿El front tiene muchas rutas de API?”** → No: casi todo pasa por `/proccess`
+1. **¿Cómo entra un request?** → `/proccess` + `Security.exeMethod`  
+2. **¿Dónde se registran los BO?** → `Reflex.loadClasses` → `classMap`  
+3. **¿Dónde viven los permisos en memoria?** → `Security.permissionMethod`  
+4. **¿Cómo sabe el front qué mostrar?** → `permissions[]` + `can()` (no `profile_id === 1`)  
+5. **¿Qué es `/me`?** → “quién soy” en la sesión actual  
+6. **¿Qué es `sec` / `this.sec`?** → la instancia de Security inyectada al BO  
+7. **¿Cómo se calcula la nómina?** → `generatePayroll` / `finalizePayroll`  
 
 ---
 
 ## 12. Cómo levantarlo
 
-Ver `README.md` (BD, `pnpm start` en backend, `pnpm dev` en frontend, usuarios demo).
+Ver `README.md` (BD, `pnpm start`, `pnpm dev`, usuarios demo).

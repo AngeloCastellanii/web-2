@@ -4,8 +4,8 @@ import { useAuth } from '../AuthContext';
 
 export default function Login() {
   const { user, login } = useAuth();
-  const [email, setEmail] = useState('admin@payroll.local');
-  const [password, setPassword] = useState('admin123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -34,6 +34,7 @@ export default function Login() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
+            autoComplete="username"
           />
         </div>
         <div className="field">
@@ -45,6 +46,7 @@ export default function Login() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
+              autoComplete="current-password"
             />
             <button
               type="button"
@@ -75,10 +77,7 @@ export default function Login() {
         <button type="submit" disabled={busy} style={{ width: '100%' }}>
           {busy ? 'Entrando…' : 'Entrar'}
         </button>
-        <div className="login-hint">
-          Demo: admin@payroll.local / admin123 · hr@payroll.local / hr123 ·
-          empleado@payroll.local / emp123
-        </div>
+        <div className="login-hint">Usuarios demo en README.md</div>
       </form>
     </div>
   );

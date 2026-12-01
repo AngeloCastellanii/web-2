@@ -10,12 +10,13 @@ const Session = class {
     return false;
   }
 
-  // Guarda en la sesión los datos del usuario autenticado (incluye profile_id)
+  // Guarda en la sesión los datos del usuario autenticado
   createSession(req, r) {
     req.session.sessionObj = {
       user_na: r[0].email,
       user_id: r[0].user_id,
       profile_id: r[0].profile_id,
+      profile_name: r[0].profile_name,
       person_id: r[0].person_id,
       first_name: r[0].first_name,
       last_name: r[0].last_name
@@ -33,12 +34,16 @@ const Session = class {
     });
   }
 
-  // Login: valida body -> autentica -> crea sesión -> responde usuario
+  // Login: valida body -> autentica -> crea sesión -> responde usuario + permisos
   login(req, res) {
     if (req.body.user && req.body.pw) {
       this.authenticate(req, (r) => {
         if (r && r.length > 0) {
           this.createSession(req, r);
+          const permissions =
+            typeof sec !== 'undefined' && sec.listMethodsForProfile
+              ? sec.listMethodsForProfile(r[0].profile_id)
+              : [];
           res.end(
             JSON.stringify({
               msg: `Sesión creada para ${r[0].email}`,
@@ -46,8 +51,10 @@ const Session = class {
                 user_id: r[0].user_id,
                 email: r[0].email,
                 profile_id: r[0].profile_id,
+                profile_name: r[0].profile_name,
                 first_name: r[0].first_name,
-                last_name: r[0].last_name
+                last_name: r[0].last_name,
+                permissions
               }
             })
           );
@@ -60,10 +67,22 @@ const Session = class {
     }
   }
 
-  // Devuelve el usuario de la sesión o 401
+  // Devuelve el usuario de la sesión + permisos actuales, o 401
   me(req, res) {
     if (this.sessionExist(req)) {
-      res.send(JSON.stringify({ user: req.session.sessionObj }));
+      const sessionUser = req.session.sessionObj;
+      const permissions =
+        typeof sec !== 'undefined' && sec.listMethodsForProfile
+          ? sec.listMethodsForProfile(sessionUser.profile_id)
+          : [];
+      res.send(
+        JSON.stringify({
+          user: {
+            ...sessionUser,
+            permissions
+          }
+        })
+      );
     } else {
       res.status(401).send(JSON.stringify({ msg: 'No hay sesión activa' }));
     }

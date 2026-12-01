@@ -27,7 +27,8 @@ const calcLabel = {
 };
 
 export default function Concepts() {
-  const { canWrite } = useAuth();
+  const { can } = useAuth();
+  const canWrite = can('Concept', 'insertConcept');
   const [rows, setRows] = useState([]);
   const [form, setForm] = useState(empty);
   const [editId, setEditId] = useState(null);

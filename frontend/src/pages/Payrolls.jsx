@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { proccess } from '../api';
 import { useAuth } from '../AuthContext';
+import { PAYROLL_STATUS } from '../constants';
 
 const empty = {
   start_date: '',
@@ -11,15 +12,14 @@ const empty = {
   notes: ''
 };
 
-const statusLabel = { DRAFT: 'Borrador', FINALIZED: 'Finalizada' };
-const freqLabel = {
-  WEEKLY: 'Semanal',
-  BIWEEKLY: 'Quincenal',
-  MONTHLY: 'Mensual'
+const statusLabel = {
+  [PAYROLL_STATUS.DRAFT]: 'Borrador',
+  [PAYROLL_STATUS.FINALIZED]: 'Finalizada'
 };
 
 export default function Payrolls() {
-  const { canWrite } = useAuth();
+  const { can } = useAuth();
+  const canWrite = can('Payroll', 'insertPayroll');
   const [rows, setRows] = useState([]);
   const [freqs, setFreqs] = useState([]);
   const [form, setForm] = useState(empty);
@@ -54,7 +54,7 @@ export default function Payrolls() {
         form.start_date,
         form.end_date,
         form.pay_date || null,
-        'DRAFT',
+        PAYROLL_STATUS.DRAFT,
         Number(form.pay_frequency_id),
         form.notes
       ]);
@@ -63,7 +63,7 @@ export default function Payrolls() {
         form.start_date,
         form.end_date,
         form.pay_date || null,
-        'DRAFT',
+        PAYROLL_STATUS.DRAFT,
         Number(form.pay_frequency_id),
         form.notes
       ]);
@@ -77,7 +77,7 @@ export default function Payrolls() {
   }
 
   function startEdit(row) {
-    if (row.status !== 'DRAFT') {
+    if (row.status !== PAYROLL_STATUS.DRAFT) {
       setMsg('Solo se pueden editar nóminas en borrador');
       return;
     }
@@ -141,7 +141,7 @@ export default function Payrolls() {
                 <option value="">Seleccionar…</option>
                 {freqs.map((f) => (
                   <option key={f.pay_frequency_id} value={f.pay_frequency_id}>
-                    {freqLabel[f.name] || f.name}
+                    {f.description || f.name}
                   </option>
                 ))}
               </select>
@@ -198,9 +198,13 @@ export default function Payrolls() {
                   {String(r.start_date).slice(0, 10)} → {String(r.end_date).slice(0, 10)}
                 </td>
                 <td>{r.pay_date ? String(r.pay_date).slice(0, 10) : '—'}</td>
-                <td>{freqLabel[r.pay_frequency_name] || r.pay_frequency_name}</td>
+                <td>{r.pay_frequency_description || r.pay_frequency_name}</td>
                 <td>
-                  <span className={`badge ${r.status === 'DRAFT' ? 'draft' : 'finalized'}`}>
+                  <span
+                    className={`badge ${
+                      r.status === PAYROLL_STATUS.DRAFT ? 'draft' : 'finalized'
+                    }`}
+                  >
                     {statusLabel[r.status] || r.status}
                   </span>
                 </td>
@@ -222,7 +226,7 @@ export default function Payrolls() {
                           type="button"
                           className="danger"
                           onClick={() => remove(r.payroll_id)}
-                          disabled={r.status !== 'DRAFT'}
+                          disabled={r.status !== PAYROLL_STATUS.DRAFT}
                         >
                           Eliminar
                         </button>

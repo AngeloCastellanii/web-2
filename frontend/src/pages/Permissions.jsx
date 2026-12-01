@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { proccess } from '../api';
+import { useAuth } from '../AuthContext';
 
 export default function Permissions() {
+  const { refreshUser } = useAuth();
   const [profiles, setProfiles] = useState([]);
   const [methods, setMethods] = useState([]);
   const [granted, setGranted] = useState(() => new Set());
@@ -42,7 +44,10 @@ export default function Permissions() {
     const method = has ? 'revokePermission' : 'grantPermission';
     const r = await proccess('Permission', method, [Number(profileId), methodId]);
     setMsg(r.msg || '');
-    if (!r.err) loadGranted(profileId);
+    if (!r.err) {
+      await loadGranted(profileId);
+      await refreshUser();
+    }
   }
 
   const groups = useMemo(() => {

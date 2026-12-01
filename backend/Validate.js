@@ -1,3 +1,5 @@
+const { CONCEPT_EFFECT } = require('./constants');
+
 const Validate = class {
   // Map de reglas: "Objeto_metodo" -> función validadora
   constructor() {
@@ -108,7 +110,7 @@ const Validate = class {
     this.validationMap.set('Concept_insertConcept', (params) => {
       const base = this.requireParams(params, 3, ['nombre', 'efecto', 'categoria']);
       if (!base.ok) return base;
-      if (params[1] !== 'CREDIT' && params[1] !== 'DEBIT') {
+      if (params[1] !== CONCEPT_EFFECT.CREDIT && params[1] !== CONCEPT_EFFECT.DEBIT) {
         return { ok: false, msg: 'El efecto debe ser CREDIT o DEBIT' };
       }
       return { ok: true };
@@ -116,7 +118,7 @@ const Validate = class {
     this.validationMap.set('Concept_updateConcept', (params) => {
       const base = this.requireParams(params, 4, ['id', 'nombre', 'efecto', 'categoria']);
       if (!base.ok) return base;
-      if (params[2] !== 'CREDIT' && params[2] !== 'DEBIT') {
+      if (params[2] !== CONCEPT_EFFECT.CREDIT && params[2] !== CONCEPT_EFFECT.DEBIT) {
         return { ok: false, msg: 'El efecto debe ser CREDIT o DEBIT' };
       }
       return { ok: true };

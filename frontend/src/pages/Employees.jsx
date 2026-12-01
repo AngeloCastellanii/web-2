@@ -18,7 +18,8 @@ const empty = {
 const modalityLabel = { FIXED: 'Salario fijo', HOURLY: 'Por hora' };
 
 export default function Employees() {
-  const { canWrite } = useAuth();
+  const { can } = useAuth();
+  const canWrite = can('Employee', 'insertEmployee');
   const [rows, setRows] = useState([]);
   const [persons, setPersons] = useState([]);
   const [departments, setDepartments] = useState([]);
@@ -134,12 +135,6 @@ export default function Employees() {
     load();
   }
 
-  const freqLabel = {
-    WEEKLY: 'Semanal',
-    BIWEEKLY: 'Quincenal',
-    MONTHLY: 'Mensual'
-  };
-
   return (
     <div>
       <div className="page-header">
@@ -242,7 +237,7 @@ export default function Employees() {
                 <option value="">Seleccionar…</option>
                 {freqs.map((f) => (
                   <option key={f.pay_frequency_id} value={f.pay_frequency_id}>
-                    {freqLabel[f.name] || f.name}
+                    {f.description || f.name}
                   </option>
                 ))}
               </select>

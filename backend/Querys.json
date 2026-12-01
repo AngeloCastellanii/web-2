@@ -1,6 +1,6 @@
 {
   "Session": {
-    "authenticate": "SELECT u.user_id, u.email, u.person_id, p.first_name, p.last_name, up.profile_id FROM \"user\" u INNER JOIN person p ON p.person_id = u.person_id INNER JOIN user_profile up ON up.user_id = u.user_id WHERE u.email = $1 AND u.password_hash = $2 AND u.is_active = TRUE LIMIT 1"
+    "authenticate": "SELECT u.user_id, u.email, u.person_id, p.first_name, p.last_name, up.profile_id, pr.name AS profile_name FROM \"user\" u INNER JOIN person p ON p.person_id = u.person_id INNER JOIN user_profile up ON up.user_id = u.user_id INNER JOIN profile pr ON pr.profile_id = up.profile_id WHERE u.email = $1 AND u.password_hash = $2 AND u.is_active = TRUE LIMIT 1"
   },
   "Security": {
     "loadPermissions": "SELECT o.object_de, m.method_de, pr.profile_id FROM permission pe INNER JOIN profile pr ON pr.profile_id = pe.profile_id INNER JOIN method m ON m.method_id = pe.method_id INNER JOIN object o ON o.object_id = m.object_id WHERE m.method_atx = TRUE"
@@ -46,8 +46,8 @@
     "deleteConcept": "UPDATE concept SET is_active = FALSE WHERE concept_id = $1 RETURNING *"
   },
   "Payroll": {
-    "listPayrolls": "SELECT pr.*, pf.name AS pay_frequency_name, (SELECT COUNT(*)::int FROM payroll_entry pe WHERE pe.payroll_id = pr.payroll_id) AS entry_count FROM payroll pr INNER JOIN pay_frequency pf ON pf.pay_frequency_id = pr.pay_frequency_id ORDER BY pr.payroll_id DESC",
-    "findPayroll": "SELECT pr.*, pf.name AS pay_frequency_name FROM payroll pr INNER JOIN pay_frequency pf ON pf.pay_frequency_id = pr.pay_frequency_id WHERE pr.payroll_id = $1",
+    "listPayrolls": "SELECT pr.*, pf.name AS pay_frequency_name, pf.description AS pay_frequency_description, (SELECT COUNT(*)::int FROM payroll_entry pe WHERE pe.payroll_id = pr.payroll_id) AS entry_count FROM payroll pr INNER JOIN pay_frequency pf ON pf.pay_frequency_id = pr.pay_frequency_id ORDER BY pr.payroll_id DESC",
+    "findPayroll": "SELECT pr.*, pf.name AS pay_frequency_name, pf.description AS pay_frequency_description FROM payroll pr INNER JOIN pay_frequency pf ON pf.pay_frequency_id = pr.pay_frequency_id WHERE pr.payroll_id = $1",
     "insertPayroll": "INSERT INTO payroll (start_date, end_date, pay_date, status, pay_frequency_id, notes) VALUES ($1, $2, $3, COALESCE($4, 'DRAFT'), $5, $6) RETURNING *",
     "updatePayroll": "UPDATE payroll SET start_date = $2, end_date = $3, pay_date = $4, status = $5, pay_frequency_id = $6, notes = $7, updated_at = NOW() WHERE payroll_id = $1 AND status = 'DRAFT' RETURNING *",
     "deletePayroll": "DELETE FROM payroll WHERE payroll_id = $1 AND status = 'DRAFT' RETURNING *",

@@ -35,9 +35,9 @@ INSERT INTO user_profile (user_id, profile_id) VALUES (3, 3);
 
 -- Catalogs
 INSERT INTO pay_frequency (name, description) VALUES
-  ('WEEKLY', 'Weekly payments'),
-  ('BIWEEKLY', 'Biweekly payments'),
-  ('MONTHLY', 'Monthly payments');
+  ('WEEKLY', 'Semanal'),
+  ('BIWEEKLY', 'Quincenal'),
+  ('MONTHLY', 'Mensual');
 
 INSERT INTO department (name, description) VALUES
   ('Human Resources', 'Recursos humanos'),
