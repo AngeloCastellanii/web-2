@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { proccess } from '../api';
 import { useAuth } from '../AuthContext';
+import { toInputDate } from '../date';
 
 const empty = {
   person_id: '',
@@ -120,7 +121,7 @@ export default function Employees() {
     setForm({
       ...empty,
       person_id: row.person_id,
-      hire_date: row.hire_date?.slice?.(0, 10) || row.hire_date,
+      hire_date: toInputDate(row.hire_date),
       pay_modality: row.pay_modality,
       base_salary: row.base_salary,
       pay_frequency_id: row.pay_frequency_id,

@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { proccess } from '../api';
 import { useAuth } from '../AuthContext';
 import { CONCEPT_EFFECT, PAYMENT_METHOD, PAYROLL_STATUS } from '../constants';
+import { formatDate, todayInputDate } from '../date';
 
 const statusLabel = {
   [PAYROLL_STATUS.DRAFT]: 'Borrador',
@@ -32,7 +33,7 @@ export default function PayrollDetail() {
   });
   const [payForm, setPayForm] = useState({
     entryId: '',
-    payment_date: new Date().toISOString().slice(0, 10),
+    payment_date: todayInputDate(),
     payment_method: PAYMENT_METHOD.TRANSFER,
     notes: ''
   });
@@ -130,8 +131,8 @@ export default function PayrollDetail() {
 
       <div className="panel">
         <p style={{ margin: '0 0 0.75rem', color: 'var(--muted)' }}>
-          Período {String(payroll.start_date).slice(0, 10)} → {String(payroll.end_date).slice(0, 10)}
-          {payroll.pay_date ? ` · Pago ${String(payroll.pay_date).slice(0, 10)}` : ''}
+          Período {formatDate(payroll.start_date)} → {formatDate(payroll.end_date)}
+          {payroll.pay_date ? ` · Pago ${formatDate(payroll.pay_date)}` : ''}
           {payroll.notes ? ` · ${payroll.notes}` : ''}
         </p>
         <div className="stat-row">

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { proccess } from '../api';
 import { useAuth } from '../AuthContext';
 import { LOAN_STATUS } from '../constants';
+import { formatDate, toInputDate } from '../date';
 
 const empty = {
   employee_id: '',
@@ -83,7 +84,7 @@ export default function Loans() {
       total_amount: row.total_amount,
       remaining_balance: row.remaining_balance,
       installment: row.installment,
-      start_date: String(row.start_date).slice(0, 10),
+      start_date: toInputDate(row.start_date),
       status: row.status
     });
   }
@@ -206,6 +207,7 @@ export default function Loans() {
               <th>Total</th>
               <th>Saldo</th>
               <th>Cuota</th>
+              <th>Inicio</th>
               <th>Estado</th>
               {canWrite && <th />}
             </tr>
@@ -220,6 +222,7 @@ export default function Loans() {
                 <td>{r.total_amount}</td>
                 <td>{r.remaining_balance}</td>
                 <td>{r.installment}</td>
+                <td>{formatDate(r.start_date)}</td>
                 <td>{statusLabel[r.status] || r.status}</td>
                 {canWrite && (
                   <td>

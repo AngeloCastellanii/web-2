@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { proccess } from '../api';
 import { useAuth } from '../AuthContext';
 import { PAYROLL_STATUS } from '../constants';
+import { formatDate, toInputDate } from '../date';
 
 const empty = {
   start_date: '',
@@ -83,9 +84,9 @@ export default function Payrolls() {
     }
     setEditId(row.payroll_id);
     setForm({
-      start_date: String(row.start_date).slice(0, 10),
-      end_date: String(row.end_date).slice(0, 10),
-      pay_date: row.pay_date ? String(row.pay_date).slice(0, 10) : '',
+      start_date: toInputDate(row.start_date),
+      end_date: toInputDate(row.end_date),
+      pay_date: row.pay_date ? toInputDate(row.pay_date) : '',
       pay_frequency_id: row.pay_frequency_id,
       notes: row.notes || ''
     });
@@ -195,9 +196,9 @@ export default function Payrolls() {
               <tr key={r.payroll_id}>
                 <td>{r.payroll_id}</td>
                 <td>
-                  {String(r.start_date).slice(0, 10)} → {String(r.end_date).slice(0, 10)}
+                  {formatDate(r.start_date)} → {formatDate(r.end_date)}
                 </td>
-                <td>{r.pay_date ? String(r.pay_date).slice(0, 10) : '—'}</td>
+                <td>{formatDate(r.pay_date)}</td>
                 <td>{r.pay_frequency_description || r.pay_frequency_name}</td>
                 <td>
                   <span
